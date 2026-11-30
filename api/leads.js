@@ -33,4 +33,6 @@ async function handler(req, res) {
     clearTimeout(timer);
   }
 }
+const data = await r.json().catch(() => ({}));
+console.error('n8n status:', r.status, 'body:', JSON.stringify(data));
 module.exports = handler;
