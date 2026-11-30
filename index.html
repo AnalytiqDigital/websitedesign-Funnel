@@ -850,6 +850,34 @@ var AI_WHATSAPP_NUMBER = 'YOUR_AI_WHATSAPP_NUMBER';
     });
   }
 
+  // Meta Pixel helper: sends a standard event to every pixel on the page, never breaks the form.
+  function track(name, params, eventId) {
+    try {
+      if (!window.fbq) return;
+      if (eventId) fbq('track', name, params || {}, { eventID: eventId });
+      else fbq('track', name, params || {});
+    } catch (x) {}
+  }
+
+  // Contact: someone taps a WhatsApp button (header or floating button).
+  document.querySelectorAll('[data-wa]').forEach(function (a) {
+    a.addEventListener('click', function () {
+      track('Contact', { content_name: 'WhatsApp button' });
+    });
+  });
+
+  // ViewContent: the lead form scrolls into view (fires once).
+  var formCard = document.getElementById('get-started');
+  if (formCard && 'IntersectionObserver' in window) {
+    var seen = new IntersectionObserver(function (entries) {
+      if (entries[0].isIntersecting) {
+        track('ViewContent', { content_name: 'Lead form' });
+        seen.disconnect();
+      }
+    }, { threshold: 0.4 });
+    seen.observe(formCard);
+  }
+
   var q = new URLSearchParams(location.search), utm = {};
   ['utm_source','utm_medium','utm_campaign','utm_content','utm_term'].forEach(function (k) {
     var v = q.get(k);
@@ -896,11 +924,13 @@ var AI_WHATSAPP_NUMBER = 'YOUR_AI_WHATSAPP_NUMBER';
       });
     })
     .then(function (data) {
-      try { if (window.fbq) fbq('track', 'Lead'); if (window.gtag) gtag('event', 'generate_lead'); } catch (x) {}
+      track('Lead', { content_name: d.service, content_category: d.budget }, data.ref);
+      try { if (window.gtag) gtag('event', 'generate_lead'); } catch (x) {}
       document.getElementById('form-box').style.display = 'none';
       document.getElementById('ok').style.display = 'block';
       if (data.redirectUrl) {
-        window.location.href = data.redirectUrl;
+        // Short pause so the pixel finishes sending before the page leaves for WhatsApp.
+        setTimeout(function () { window.location.href = data.redirectUrl; }, 600);
       } else {
         document.getElementById('ok-reply').textContent = 'Your enquiry was submitted, but we could not open the WhatsApp link. Please contact us using the WhatsApp button.';
       }
